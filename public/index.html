@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wine Scanner</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="phone-frame">
+        <div class="app-container">
+            <header>
+                <h1>VinoVeritas</h1>
+            </header>
+
+            <!-- Mode Selection Section -->
+            <div id="modeSelectionSection" class="mode-selection-section">
+                <h2>Select Scanning Mode</h2>
+                <div class="mode-buttons">
+                    <button id="addModeBtn" class="mode-btn add-mode-btn">
+                        <div class="mode-icon">➕</div>
+                        <div class="mode-title">Add to Collection</div>
+                        <div class="mode-description">Full analysis with web enrichment</div>
+                    </button>
+                    <button id="validateModeBtn" class="mode-btn validate-mode-btn">
+                        <div class="mode-icon">🔍</div>
+                        <div class="mode-title">Validate in Collection</div>
+                        <div class="mode-description">Quick lookup without adding</div>
+                    </button>
+                </div>
+                <button id="barcodeModeBtn" class="mode-btn barcode-mode-btn">
+                    <div class="mode-icon">📷</div>
+                    <div class="mode-title">Scan Barcode</div>
+                    <div class="mode-description">Find wine by UPC barcode</div>
+                </button>
+                <button id="saqCodeModeBtn" class="mode-btn barcode-mode-btn" style="margin-top:0.5rem;">
+                    <div class="mode-icon">🏷️</div>
+                    <div class="mode-title">Add by SAQ Code</div>
+                    <div class="mode-description">Enter SAQ product number directly</div>
+                </button>
+            </div>
+
+            <div id="scanSection" class="scan-section" style="display:none;">
+                <div class="camera-container">
+                    <div class="camera-box">
+                        <input type="file" id="frontLabel" accept="image/*" capture="environment" class="file-input">
+                        <label for="frontLabel" class="camera-label" id="frontLabelLabel">
+                            <div class="camera-placeholder">
+                                <div class="camera-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                                        <circle cx="12" cy="13" r="4"/>
+                                    </svg>
+                                </div>
+                                <span>Étiquette avant</span>
+                            </div>
+                            <div class="image-preview-container" id="frontPreviewContainer" style="display:none;">
+                                <img id="frontPreview" class="preview-thumbnail">
+                                <div class="preview-overlay">
+                                    <span class="preview-text">Front Label</span>
+                                    <button type="button" class="change-photo-btn" onclick="changeFrontPhoto(event)">
+                                        <span>🔄 Change</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+                <!-- Hidden fields -->
+                <input type="hidden" id="purchasePrice" value="0">
+                <input type="hidden" id="quantity" value="1">
+                <input type="hidden" id="purchaseLocation" value="">
+                <input type="hidden" id="purchaseDate">
+
+                <button id="scanBtn" class="scan-btn" disabled>
+                    <span class="btn-text">Scan & Save Wine</span>
+                    <span class="btn-icon">🔍</span>
+                </button>
+
+                <div id="loading" class="loading" style="display:none;">
+                    <div class="spinner"></div>
+                    <p id="loadingText">Analyzing labels...</p>
+                </div>
+            </div>
+
+            <!-- Barcode Scan Section -->
+            <div id="barcodeScanSection" class="scan-section" style="display:none;">
+                <div class="camera-container">
+                    <div class="camera-box">
+                        <input type="file" id="barcodeImage" accept="image/*" capture="environment" class="file-input">
+                        <label for="barcodeImage" class="camera-label" id="barcodeLabelBtn">
+                            <div class="camera-placeholder">
+                                <div class="camera-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="5" width="18" height="14" rx="2"/>
+                                        <line x1="7" y1="5" x2="7" y2="19"/>
+                                        <line x1="10" y1="5" x2="10" y2="19"/>
+                                        <line x1="14" y1="5" x2="14" y2="19"/>
+                                        <line x1="17" y1="5" x2="17" y2="19"/>
+                                    </svg>
+                                </div>
+                                <span>Scan barcode</span>
+                            </div>
+                            <div class="image-preview-container" id="barcodePreviewContainer" style="display:none;">
+                                <img id="barcodePreview" class="preview-thumbnail">
+                                <div class="preview-overlay">
+                                    <span class="preview-text">Barcode</span>
+                                    <button type="button" class="change-photo-btn" onclick="document.getElementById('barcodeImage').click(); event.preventDefault();">
+                                        <span>🔄 Change</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <button id="scanBarcodeBtn" class="scan-btn" disabled>
+                    <span class="btn-text">Find Wine</span>
+                    <span class="btn-icon">🔍</span>
+                </button>
+
+                <div id="barcodeLoading" class="loading" style="display:none;">
+                    <div class="spinner"></div>
+                    <p>Reading barcode...</p>
+                </div>
+            </div>
+
+            <div id="resultSection" class="result-section" style="display:none;">
+                <div class="result-header">
+                    <h2>Votre vin</h2>
+                </div>
+
+                <!-- Image Thumbnail in Results -->
+                <div class="result-images">
+                    <div class="result-image-box">
+                        <img id="resultFrontImage" class="result-thumbnail" alt="Front Label" style="height: 200px; width: auto;">
+                    </div>
+                </div>
+
+                <div class="result-content" id="resultContent">
+                    <!-- Results will be populated here -->
+                </div>
+
+                <button id="newScanBtn" class="new-scan-btn">New Scan</button>
+            </div>
+
+            <!-- Confirmation Modal for New Wine -->
+            <div id="confirmationModal" class="modal fade" tabindex="-1" aria-labelledby="confirmationModalLabel" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="confirmationModalLabel">🆕 New Wine Detected</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="mb-3">Add this wine to your collection?</p>
+                            <div class="wine-info-preview">
+                                <div class="info-row">
+                                    <strong>Name:</strong>
+                                    <span id="confirmWineName">-</span>
+                                </div>
+                                <div class="info-row">
+                                    <strong>Winery:</strong>
+                                    <span id="confirmWinery">-</span>
+                                </div>
+                                <div class="info-row">
+                                    <strong>Vintage:</strong>
+                                    <span id="confirmVintage">-</span>
+                                </div>
+                                <div class="info-row">
+                                    <strong>Region:</strong>
+                                    <span id="confirmRegion">-</span>
+                                </div>
+                                <div class="info-row">
+                                    <strong>Grape Varieties:</strong>
+                                    <span id="confirmGrapes">-</span>
+                                </div>
+                            </div>
+                            <p class="mt-3 mb-0 text-muted small">
+                                <em>All information has been verified and validated. Click "Add to Collection" to save this wine.</em>
+                            </p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="cancelAddWine">Cancel</button>
+                            <button type="button" class="btn btn-primary" id="confirmAddWine">Add to Collection</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Wine Collection View -->
+            <div id="collectionSection" class="collection-section" style="display:none;">
+                <div class="collection-header">
+                    <h2>🍷 My Collection</h2>
+                    <button id="backToScanBtn" class="back-btn">← Back</button>
+                </div>
+                <div class="collection-stats">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalBottles">0</div>
+                        <div class="stat-label">Total Bottles</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalValue">$0</div>
+                        <div class="stat-label">Total Value</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="uniqueWines">0</div>
+                        <div class="stat-label">Unique Wines</div>
+                    </div>
+                </div>
+                <div id="collectionList" class="collection-list">
+                    <!-- Wine list will be populated here -->
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- UPC Multiple Match Selection Modal -->
+    <div id="upcMatchModal" class="modal fade" tabindex="-1" aria-labelledby="upcMatchModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="upcMatchModalLabel">🔍 Select the correct wine</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">Multiple wines matched this barcode. Select the correct one:</p>
+                    <div id="upcMatchList"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SAQ Code Input Modal -->
+    <div id="saqCodeModal" class="modal fade" tabindex="-1" aria-labelledby="saqCodeModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="saqCodeModalLabel">🏷️ Add by SAQ Code</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-3 text-muted small">Enter the SAQ product number from the bottle or the SAQ website (e.g. <code>12042603</code> or <code>saq.com/en/12042603</code>).</p>
+                    <input type="text" id="saqCodeInput" class="form-control" placeholder="e.g. 12042603" inputmode="numeric">
+                    <div id="saqCodeError" class="text-danger small mt-2" style="display:none;"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="saqCodeLookupBtn" style="background:linear-gradient(135deg,#8B0000,#DC143C);border:none;">Look Up</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+
+    <!-- External JavaScript -->
+        <script src="js/state.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/images.js"></script>
+    <script src="js/results.js"></script>
+    <script src="js/scanner.js"></script>
+    <script src="js/collection.js"></script>
+    <script src="js/navigation.js"></script>
+    <script src="js/upc-scanner.js"></script>
+    <script src="js/saq-lookup.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

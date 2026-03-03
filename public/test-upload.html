@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .test-box {
+            border: 2px solid #ccc;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        .preview {
+            max-width: 100%;
+            margin-top: 10px;
+        }
+        button {
+            padding: 10px 20px;
+            background: #8B0000;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        #log {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 4px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🍷 Image Upload Test</h1>
+
+    <div class="test-box">
+        <h2>Test 1: File Input</h2>
+        <input type="file" id="testFile" accept="image/*">
+        <div id="preview1"></div>
+    </div>
+
+    <div class="test-box">
+        <h2>Test 2: Scan Button</h2>
+        <button id="testScan" disabled>Scan Wine</button>
+    </div>
+
+    <div class="test-box">
+        <h2>Console Log</h2>
+        <div id="log"></div>
+    </div>
+
+    <script>
+        const log = (message, data = null) => {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            let logMessage = `[${timestamp}] ${message}`;
+            if (data) {
+                logMessage += '\n' + JSON.stringify(data, null, 2);
+            }
+            logDiv.innerHTML += logMessage + '\n\n';
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log(message, data);
+        };
+
+        log('Page loaded');
+
+        const fileInput = document.getElementById('testFile');
+        const scanBtn = document.getElementById('testScan');
+        const preview1 = document.getElementById('preview1');
+
+        let selectedFile = null;
+
+        fileInput.addEventListener('change', (e) => {
+            log('File input changed');
+
+            const file = e.target.files[0];
+            if (!file) {
+                log('No file selected');
+                return;
+            }
+
+            log('File selected', {
+                name: file.name,
+                size: file.size,
+                type: file.type
+            });
+
+            selectedFile = file;
+            scanBtn.disabled = false;
+
+            // Show preview
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                log('File loaded successfully');
+                preview1.innerHTML = `<img src="${event.target.result}" class="preview" alt="Preview">`;
+            };
+            reader.onerror = (error) => {
+                log('ERROR reading file', error);
+            };
+            reader.readAsDataURL(file);
+        });
+
+        scanBtn.addEventListener('click', async () => {
+            log('Scan button clicked');
+
+            if (!selectedFile) {
+                log('ERROR: No file selected');
+                alert('Please select a file first');
+                return;
+            }
+
+            scanBtn.disabled = true;
+            scanBtn.textContent = 'Scanning...';
+
+            try {
+                const formData = new FormData();
+                formData.append('frontLabel', selectedFile);
+                formData.append('purchasePrice', '0');
+                formData.append('quantity', '1');
+                formData.append('purchaseLocation', '');
+                formData.append('purchaseDate', new Date().toISOString());
+
+                log('Sending request to /api/scan-wine');
+
+                const response = await fetch('/api/scan-wine', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                log('Response received', {
+                    status: response.status,
+                    statusText: response.statusText
+                });
+
+                const result = await response.json();
+                log('Result parsed', result);
+
+                if (result.success) {
+                    alert('✓ Scan successful!\n\nWine: ' + result.data.name);
+                } else {
+                    alert('✗ Scan failed\n\n' + (result.error || 'Unknown error'));
+                }
+            } catch (error) {
+                log('ERROR during scan', {
+                    message: error.message,
+                    stack: error.stack
+                });
+                alert('Error: ' + error.message);
+            } finally {
+                scanBtn.disabled = false;
+                scanBtn.textContent = 'Scan Wine';
+            }
+        });
+
+        log('Event listeners attached');
+    </script>
+</body>
+</html>
